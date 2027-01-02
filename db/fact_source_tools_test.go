@@ -78,6 +78,16 @@ func TestReadBackToolResultsHoldNoObservationPG(t *testing.T) {
 		check("wrapped "+tool, record("ExecuteExtraTool", tool, wrapped), wrapped, true)
 	}
 
+	// Older rows of ExecuteExtraTool do not say which tool ran.
+	for i, metadata := range []string{"", `{}`, `{"inner_tool":""}`, `{"inner_tool":null}`, `{"execution_attempted":true}`} {
+		line := fmt.Sprintf("older service banner number %d reads ok", i)
+		id, err := es.AppendActivity(Activity{NodeID: &intent, Worker: "worker-1", Kind: "tool_result", Tool: "ExecuteExtraTool", Detail: line, Metadata: json.RawMessage(metadata)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		check("wrapped without a tool name "+metadata, id, line, false)
+	}
+
 	const banner = "220 mail.example.test ESMTP ready"
 	seen := record("Bash", "", banner)
 	record("get_worker_trace", "", banner)

@@ -2312,9 +2312,11 @@ const authoritativeToolResultFilter = `kind='tool_result'
 // observedToolResultFilter matches the authoritative tool_result rows that can
 // hold an observation. A tool that reads worker traces or the exploration graph
 // returns what agents wrote there, so its result corroborates no fact, whether it
-// ran directly or through ExecuteExtraTool.
+// ran directly or through ExecuteExtraTool. An older ExecuteExtraTool row does not
+// name the tool that it ran: it corroborates nothing either (NULL is in no list), as
+// in dreamerEligibleActivitySQL.
 const observedToolResultFilter = authoritativeToolResultFilter + `
-  AND COALESCE(metadata->>'inner_tool', tool, '') NOT IN (` + dreamerReplayToolNames + `,
+  AND CASE WHEN tool='ExecuteExtraTool' THEN NULLIF(metadata->>'inner_tool','') ELSE COALESCE(tool,'') END NOT IN (` + dreamerReplayToolNames + `,
     'get_task_worker_trace','list_task_worker_traces','search_task_worker_traces','get_task_node_detail','get_task_graph','list_task_findings')`
 
 // evidenceMaxToolResults bounds the tool_result rows one evidence lookup
