@@ -789,6 +789,8 @@ tidak ada yang diluncurkan dari Bash yang diatur lajunya. Blok prompt low-and-sl
 setiap kasus.
 Kartu **Target noise** di System settings menetapkan profil saat runtime (tanpa restart) dan menampilkan
 counter per host; setelah disimpan, pengaturan itu lebih diutamakan daripada `ARTEX_NOISE_PROFILE`.
+ARTEX menolak start jika `ARTEX_NOISE_PROFILE` berisi nama selain `off`, `quiet`, `balanced`, atau `aggressive`,
+juga ketika sebuah profil sudah disimpan di pengaturan.
 
 **Egress pengayaan DNS (batas sendiri)**: engine pengayaan async melakukan query DNS langsung, bukan
 lewat proxy perekam, sehingga HTTP proxy yang dikonfigurasi tidak membawa maupun menyembunyikan lookup tersebut.
@@ -808,7 +810,9 @@ off pada 429/503 dan tidak pernah menaikkan rate demi mengejar deadline.
 
 **Anggaran run (nonaktif secara default)**: `ARTEX_TASK_BUDGET_TOKENS` / `ARTEX_TASK_BUDGET_TURNS` membatasi
 total belanja satu tugas (putaran planner dan worker); `ARTEX_INTENT_BUDGET_TOKENS` /
-`ARTEX_INTENT_BUDGET_TURNS` membatasi satu run worker. Tidak diset atau `0` berarti tanpa batas. Worker tidak
+`ARTEX_INTENT_BUDGET_TURNS` membatasi satu run worker. Tidak diset atau `0` berarti tanpa batas.
+Nilai lain harus berupa bilangan bulat biasa yang tidak negatif (`500000`, bukan `500k`): selain itu ARTEX
+menolak start, dan pesan error menyebutkan variabel serta alasannya. Worker tidak
 dimulai ketika sisa anggaran tugas tidak menutup estimasi biayanya (rata-rata worker yang selesai, jika tidak
 50.000 token dan 10 turn). Mendekati reserve wrap-up (yang lebih besar dari 5% dan 20.000
 token, dan 2 turn) tugas masuk wrap-up paksa: planner menulis ringkasan dan penilaian tujuan

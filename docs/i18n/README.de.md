@@ -823,6 +823,8 @@ wird nichts getaktet, was aus Bash gestartet wird. Der Low-and-Slow-Prompt-Block
 jedem Fall.
 Die Karte **Target noise** in den Systemeinstellungen setzt das Profil zur Laufzeit (ohne Neustart) und zeigt die
 Pro-Host-Zähler; nach dem Speichern hat diese Einstellung Vorrang vor `ARTEX_NOISE_PROFILE`.
+ARTEX verweigert den Start, wenn `ARTEX_NOISE_PROFILE` einen anderen Namen als `off`, `quiet`, `balanced` oder
+`aggressive` enthält, auch wenn in den Einstellungen ein Profil gespeichert ist.
 
 **Ziel-Backoff und sterile Sweeps (standardmäßig an, bei aktiver Verkehrsaufzeichnung)**: Unabhängig vom Rausch-
 profil bekommt ein Host, der auf eine proxied Anfrage mit einem Rate-Limit antwortet (429, 503 mit `Retry-After`,
@@ -863,7 +865,9 @@ zurückzufahren und die Rate nie zu erhöhen, um eine Frist einzuhalten.
 
 **Laufbudgets (standardmäßig aus)**: `ARTEX_TASK_BUDGET_TOKENS` / `ARTEX_TASK_BUDGET_TURNS` begrenzen die
 Gesamtausgaben einer Aufgabe (Planner-Runden und Worker); `ARTEX_INTENT_BUDGET_TOKENS` /
-`ARTEX_INTENT_BUDGET_TURNS` begrenzen einen Worker-Lauf. Nicht gesetzt oder `0` bedeutet unbegrenzt. Ein Worker wird nicht
+`ARTEX_INTENT_BUDGET_TURNS` begrenzen einen Worker-Lauf. Nicht gesetzt oder `0` bedeutet unbegrenzt.
+Jeder andere Wert muss eine einfache, nicht negative ganze Zahl sein (`500000`, nicht `500k`): Bei allem anderen
+verweigert ARTEX den Start, und die Fehlermeldung nennt die Variable und den Grund. Ein Worker wird nicht
 gestartet, wenn das verbleibende Aufgabenbudget seine geschätzten Kosten nicht abdeckt (der Durchschnitt der beendeten
 Worker, sonst 50.000 Tokens und 10 Turns). Nahe der Abschlussreserve (das Größere aus 5 % und 20.000
 Tokens sowie 2 Turns) geht die Aufgabe in einen erzwungenen Abschluss über: Der Planner schreibt eine Zusammenfassung und die endgültige Ziel-
