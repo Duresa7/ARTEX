@@ -560,7 +560,7 @@ ARTEX_ANTIPOLL_MUTATE_TOOLS=mcp__foo__custom_action
 
 开启流量捕获时，Bash 中经代理发出的请求（例如 curl、wget、python-requests）也会应用相同的主机速率和随机延迟，并计入相同的统计日志。并发上限、重试和缓存只适用于 ARTEX 自身的请求。这种限速只能尽力执行，无法作为安全边界。它不覆盖 nmap 等直接发包的扫描器，也不覆盖未经过代理的命令（例如使用了 `--noproxy` 或移除了代理环境变量的命令）。关闭流量捕获后，从 Bash 启动的命令均不受此限速机制约束。低速运行提示仍会提供对应的速率参数。
 
-系统设置中的 **Target noise** 卡片可以实时切换配置并查看每台主机的计数，无须重启。保存后，界面设置优先于 `ARTEX_NOISE_PROFILE`。
+系统设置中的 **Target noise** 卡片可以实时切换配置并查看每台主机的计数，无须重启。保存后，界面设置优先于 `ARTEX_NOISE_PROFILE`。如果 `ARTEX_NOISE_PROFILE` 的值不是 `off`、`quiet`、`balanced` 或 `aggressive`，ARTEX 会拒绝启动；即使系统设置中已保存配置也是如此。
 
 **目标退避与无结果检测（流量捕获开启时默认启用）**。无论选择何种频率配置，如果主机对代理请求返回限流信号（429、带 `Retry-After` 的 503 或人机验证），系统会先暂停（遵循 `Retry-After`，最长 30 秒），再一次发送一个请求，响应恢复正常后才恢复原速。`ARTEX_TARGET_BACKOFF=off` 可关闭该功能。
 
@@ -582,7 +582,7 @@ ARTEX_ANTIPOLL_MUTATE_TOOLS=mcp__foo__custom_action
 
 **智能体低速运行指引（默认关闭）**。设置请求频率配置后，规划器、执行器、主智能体和聊天智能体会收到程序内置的提示，列出每台主机的限制及已安装扫描器对应的速率和延迟参数。提示要求一次只测试一台主机，遇到 429/503 时退避，不得为赶进度提高请求速率。
 
-**运行预算（默认关闭）**。`ARTEX_TASK_BUDGET_TOKENS` 和 `ARTEX_TASK_BUDGET_TURNS` 限制整个任务的总用量，包含规划轮次和执行器。`ARTEX_INTENT_BUDGET_TOKENS` 和 `ARTEX_INTENT_BUDGET_TURNS` 限制单个执行器的一次运行。未设置或设为 `0` 时不限制。
+**运行预算（默认关闭）**。`ARTEX_TASK_BUDGET_TOKENS` 和 `ARTEX_TASK_BUDGET_TURNS` 限制整个任务的总用量，包含规划轮次和执行器。`ARTEX_INTENT_BUDGET_TOKENS` 和 `ARTEX_INTENT_BUDGET_TURNS` 限制单个执行器的一次运行。未设置或设为 `0` 时不限制。其他取值必须是非负的纯整数（如 `500000`，不能写成 `500k`），否则 ARTEX 会拒绝启动，错误信息会指出对应的变量和原因。
 
 - 如果任务剩余预算不足以覆盖执行器预计用量，系统不会启动执行器。预计用量取已完成运行的平均值，暂无数据时按 50,000 个 Token 和 10 轮计算。
 - 接近收尾预留额度时，系统会强制收尾。Token 预留额度取总预算的 5% 和 20,000 中的较大值，另预留 2 轮。规划器写入摘要并最终评估目标，执行器只可回写。目标达成时任务以 `done` 结束，否则为 `timeout`。
