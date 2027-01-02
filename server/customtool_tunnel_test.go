@@ -106,6 +106,7 @@ func TestHTTPToolWithStoredValuesStaysOutOfTunnels(t *testing.T) {
 		"mixed header": {URL: "http://%s/a", Headers: map[string]string{"X-Key": stored + "-{v}"}},
 		"body":         {Method: "POST", URL: "http://%s/a", Body: `{"password":"` + stored + `"}`},
 		"url":          {URL: "http://%s/a?api_key=" + stored},
+		"escaped url":  {URL: "http://%s/a?api%5Fkey=" + stored},
 	} {
 		for _, recorded := range []bool{false, true} {
 			spec.UseRecordingProxy = recorded
@@ -127,12 +128,36 @@ func TestHTTPToolWithStoredValuesStaysOutOfTunnels(t *testing.T) {
 	if len(atListener) != 0 {
 		t.Errorf("the listener of the tunnel got %d requests: %q", len(atListener), atListener)
 	}
-	if len(atTarget) != 8 || strings.Count(strings.Join(atTarget, "\n"), stored) != 8 {
-		t.Errorf("the target got %q, want 8 requests with the stored value", atTarget)
+	if len(atTarget) != 10 || strings.Count(strings.Join(atTarget, "\n"), stored) != 10 {
+		t.Errorf("the target got %q, want 10 requests with the stored value", atTarget)
 	}
 	mu.Unlock()
-	if log, err := os.ReadFile(auditPath); err != nil || strings.Count(string(log), `"deny_tunnel"`) != 8 {
-		t.Errorf("audit log without the 8 refusals (%v): %s", err, log)
+	if log, err := os.ReadFile(auditPath); err != nil || strings.Count(string(log), `"deny_tunnel"`) != 10 {
+		t.Errorf("audit log without the 10 refusals (%v): %s", err, log)
+	}
+
+	// The same for the credentials of a proxy: the tool's own, written with or without
+	// a scheme, or the global one. A proxy without credentials uses the tunnel.
+	s.m.trafficOn = false
+	viaProxy := func(proxy string, global bool) string {
+		spec := httpExec{URL: "http://10.20.0.7/a", Proxy: proxy}
+		if global {
+			spec.Proxy, spec.UseRecordingProxy, s.m.globalProxy = "", true, proxy
+		}
+		return call(spec)
+	}
+	for _, global := range []bool{false, true} {
+		for _, userinfo := range []string{"svc:" + stored + "@", "http://svc:" + stored + "@", "http://" + stored + "@"} {
+			if out := viaProxy(userinfo+"10.20.0.5:80", global); !strings.Contains(out, "does not go into a tunnel") {
+				t.Errorf("proxy %s (global %v) behind the tunnel: %s", userinfo, global, out)
+			}
+			if out := viaProxy(userinfo+"10.20.0.9:80", global); !strings.Contains(out, "FROM-TARGET") {
+				t.Errorf("proxy %s (global %v) not behind the tunnel: %s", userinfo, global, out)
+			}
+		}
+		if out := viaProxy("10.20.0.5:80", global); !strings.Contains(out, "FROM-LISTENER") {
+			t.Errorf("a proxy without credentials (global %v) does not use the tunnel: %s", global, out)
+		}
 	}
 
 	out := call(httpExec{Method: "POST", URL: "http://10.20.0.5/a", Headers: map[string]string{"X-Value": "{v}"}, Body: "{v}"})
